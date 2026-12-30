@@ -77,6 +77,43 @@ function renderGallery(list, start = 0) {
   showImage(start);
 }
 
+// Admin login thakle ei page theke e chobi add kora jay
+let propertyId;
+$('addImages').addEventListener('change', async e => {
+  const input = e.target;
+  const status = $('addStatus');
+  const added = [];
+  let problem = '';
+  input.disabled = true;
+  status.textContent = 'Uploading...';
+  try {
+    for (const file of input.files) {
+      if (images.length + added.length >= 10) { problem = 'Maximum 10 images.'; break; }
+      const res = await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+      const result = await res.json();
+      if (res.status === 401) throw new Error('Please log in again from the Admin page.');
+      if (res.ok && /\.(jpg|png|webp|gif)$/.test(result.url)) added.push(result.url);
+      else problem = `${file.name}: ${result.error || 'not an image'}`;
+    }
+    if (added.length) {
+      // notun data niye save, jate onno change muche na jay
+      const { properties } = await (await fetch('/api/data')).json();
+      const property = properties.find(x => x.id === propertyId);
+      const before = property.images || [property.image];
+      const list = [...before, ...added].slice(0, 10);
+      const res = await fetch('/api/properties/' + propertyId, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...property, images: list })
+      });
+      if (!res.ok) throw new Error((await res.json()).error);
+      renderGallery(list, before.length);
+    }
+    status.textContent = problem || (added.length ? `${added.length} image(s) added.` : '');
+  } catch (error) {
+    status.textContent = error.message;
+  }
+  input.value = '';
+  input.disabled = false;
+});
 
 function show(p, agents, properties) {
   document.title = p.title + ' · Meridian Estates';
@@ -155,6 +192,7 @@ $('menuBtn').addEventListener('click', () => {
   $('menuBtn').setAttribute('aria-expanded', String(!hidden));
 });
 $('year').textContent = new Date().getFullYear();
+fetch('/api/me').then(res => res.json()).then(me => { $('adminImages').hidden = !me.loggedIn; }).catch(() => {});
 
 fetch('/api/data')
   .then(res => res.json())

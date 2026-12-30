@@ -3,14 +3,22 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { pipeline } = require('stream');
 const database = require('./database');
 const { read, write } = database;
 
 const PORT = process.env.PORT || 8765;
+const UPLOADS = path.join(__dirname, 'uploads');
+const UPLOAD_URL = /^\/uploads\/[a-f0-9]{32}\.(jpg|png|webp|gif|mp4|webm)$/;
+const VIDEO_URL = /\.(mp4|webm)$/;
+const YOUTUBE_URL = /^https?:\/\/((www\.|m\.)?youtube\.com\/(watch\?(.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)[\w-]{11}/;
+const TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm' };
+const MAX_IMAGE = 5 * 1024 * 1024;
+const MAX_VIDEO = 50 * 1024 * 1024;
 
-// Shudu ei file gulo browser e jabe (db.json ba server.js na)
+// Shudu ei file gulo browser e jabe (database, mysql.json ba server.js na)
 const files = {
-  '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js',
+  '/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js', '/cursor.js': 'cursor.js',
   '/property': 'property.html', '/property.js': 'property.js',
   '/admin': 'admin.html', '/admin.html': 'admin.html', '/admin.js': 'admin.js'
 };
@@ -20,9 +28,10 @@ const categoriesOf = db => db.categories || ['residential', 'commercial'];
 const HERO = 'https://images.unsplash.com/photo-1634007626524-f47fa37810a7?w=1920&q=75';
 const slidesOf = db => db.settings?.slides ||
   [HERO, ...db.properties.slice(0, 2).map(p => p.image.replace(/([?&])w=\d+/, '$1w=1920'))];
-const validImage = url => /^https?:\/\//.test(url);
-// video: khali, YouTube link, ba .mp4/.webm link
-const validVideo = url => !url || YOUTUBE_URL.test(url) || /^https?:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(url);
+const uploaded = url => UPLOAD_URL.test(url) && fs.existsSync(path.join(__dirname, url));
+const validImage = url => /^https?:\/\//.test(url) || (!VIDEO_URL.test(url) && uploaded(url));
+// video: khali, YouTube link, .mp4/.webm link, ba upload kora file
+const validVideo = url => !url || YOUTUBE_URL.test(url) || /^https?:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(url) || (VIDEO_URL.test(url) && uploaded(url));
 const nextId = list => Math.max(0, ...list.map(x => x.id)) + 1;
 
 function send(res, status, data) {
@@ -41,6 +50,51 @@ function body(req) {
       try { resolve(JSON.parse(text) || {}); } catch (e) { reject(e); }
     });
   });
+}
+
+// Chobir prothom koyekta byte dekhe asol type ber kora (file name e bharosha na kore)
+function imageType(b) {
+  if (b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'jpg';
+  if (b.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return 'png';
+  if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+  if (/^GIF8[79]a/.test(b.toString('latin1', 0, 6))) return 'gif';
+  if (b.toString('latin1', 4, 8) === 'ftyp' && !/^(heic|heix|mif1|avif|qt )/.test(b.toString('latin1', 8, 12))) return 'mp4';
+  if (b.subarray(0, 4).equals(Buffer.from('1a45dfa3', 'hex'))) return 'webm';
+}
+
+function upload(req, res) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', chunk => {
+      size += chunk.length;
+      if (size <= MAX_VIDEO) chunks.push(chunk);
+    });
+    req.on('error', reject);
+    req.on('end', () => {
+      try {
+        if (size > MAX_VIDEO) return resolve(send(res, 413, { error: 'Video must be 50 MB or smaller' }));
+        const data = Buffer.concat(chunks);
+        const ext = imageType(data);
+        if (!ext) return resolve(send(res, 400, { error: 'Only JPG, PNG, WEBP, GIF, MP4 or WEBM files are allowed' }));
+        if (!VIDEO_URL.test('.' + ext) && size > MAX_IMAGE) return resolve(send(res, 413, { error: 'Image must be 5 MB or smaller' }));
+        const name = crypto.randomBytes(16).toString('hex') + '.' + ext;
+        fs.mkdirSync(UPLOADS, { recursive: true });
+        fs.writeFileSync(path.join(UPLOADS, name), data);
+        resolve(send(res, 201, { url: '/uploads/' + name }));
+      } catch (error) {
+        reject(error);
+      }
+    });
+  });
+}
+
+// Kono property ba slider e ar use na hole uploaded file muche fela
+function removeUnused(before, db) {
+  const used = new Set([...db.properties.flatMap(p => [...(p.images || [p.image]), p.video]), ...(db.settings?.slides || [])]);
+  for (const url of before) {
+    if (UPLOAD_URL.test(url) && !used.has(url)) fs.rmSync(path.join(__dirname, url), { force: true });
+  }
 }
 
 // Form theke asha data check kora
@@ -150,6 +204,8 @@ async function api(req, res, url) {
   // Admin
   if (!loggedIn(req)) return send(res, 401, { error: 'Please log in' });
 
+  if (resource === 'upload' && method === 'POST') return upload(req, res);
+
   if (resource === 'messages' && method === 'GET') return send(res, 200, db.messages);
 
   // Message status
@@ -228,8 +284,10 @@ async function api(req, res, url) {
       return send(res, 400, { error: 'Keep 1 to 8 valid images' });
     }
     const fresh = read();
+    const before = fresh.settings?.slides || [];
     fresh.settings = { ...fresh.settings, slides };
     await write(fresh);
+    removeUnused(before, fresh);
     return send(res, 200, { ok: true });
   }
 
@@ -255,30 +313,60 @@ async function api(req, res, url) {
     const fresh = read();
     const property = cleanProperty(input, fresh);
     if (!property) return send(res, 400, { error: 'Please fill all required fields correctly' });
+    let before = [];
     if (method === 'POST') {
       fresh.properties.push({ id: nextId(fresh.properties), ...property });
     } else {
       const i = fresh.properties.findIndex(x => x.id === Number(id));
       if (i < 0) return send(res, 404, { error: 'Not found' });
+      before = [...(fresh.properties[i].images || [fresh.properties[i].image]), fresh.properties[i].video];
       fresh.properties[i] = { id: Number(id), ...property };
     }
     await write(fresh);
+    removeUnused(before, fresh);
     return send(res, 200, { ok: true });
   }
 
   if (method === 'DELETE' && (resource === 'properties' || resource === 'messages')) {
+    const removed = db[resource].find(x => x.id === Number(id));
     db[resource] = db[resource].filter(x => x.id !== Number(id));
     await write(db);
+    if (resource === 'properties' && removed) removeUnused([...(removed.images || [removed.image]), removed.video], db);
     return send(res, 200, { ok: true });
   }
 
   send(res, 404, { error: 'Not found' });
 }
 
+// Upload kora file pathano. Range lage jate video te age-piche tana jay
+function sendUpload(req, res, url) {
+  const file = path.join(__dirname, url);
+  const size = fs.statSync(file).size;
+  const headers = { 'Content-Type': TYPES[url.split('.').pop()], 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes' };
+  let status = 200, start = 0, end = size - 1;
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (range && (range[1] || range[2])) {
+    if (range[1]) {
+      start = Number(range[1]);
+      if (range[2]) end = Math.min(Number(range[2]), end);
+    } else start = Math.max(size - Number(range[2]), 0);
+    if (start > end) {
+      res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+      return res.end();
+    }
+    status = 206;
+    headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+  }
+  headers['Content-Length'] = end - start + 1;
+  res.writeHead(status, headers);
+  pipeline(fs.createReadStream(file, { start, end }), res, () => {});
+}
+
 const server = http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
   try {
     if (url.startsWith('/api/')) return await api(req, res, url);
+    if (uploaded(url)) return sendUpload(req, res, url);
     const file = Object.hasOwn(files, url) && files[url];
     if (!file) return send(res, 404, { error: 'Not found' });
     const type = file.endsWith('.js') ? 'text/javascript' : 'text/html';

@@ -15,12 +15,12 @@ A small real estate website made by 3 members.
 |---|---|---|
 | index.html, app.js | home page | Proyas |
 | property.html, property.js | property details page | Proyas |
-| server.js | server and API | Proyas, then Mithila and 3 |
+| server.js | server and API | Proyas, then Mithila and Anupam |
 | db.json | sample data | Proyas |
 | admin.html, admin.js | admin panel | Mithila |
-| database.js, mysql.json | database | Member 3 |
-| cursor.js | mouse animation | Member 3 |
-| README.md | how to run | Member 3 |
+| database.js, mysql.json | database | Anupam |
+| cursor.js | mouse animation | Anupam |
+| README.md | how to run | Anupam |
 
 ## Data
 agents, properties (with images and video), categories, contact messages,
@@ -33,7 +33,7 @@ settings (home title and text), slider images, admin account.
 | POST /api/messages | contact form | Proyas |
 | /api/me, /api/setup, /api/login, /api/logout, /api/password | login | Mithila |
 | /api/properties, /api/categories, /api/agents, /api/slides, /api/settings, /api/messages | manage from admin | Mithila |
-| POST /api/upload | image and video upload | Member 3 |
+| POST /api/upload | image and video upload | Anupam |
 
 ## Checklist
 ### Proyas: public website
@@ -49,8 +49,8 @@ settings (home title and text), slider images, admin account.
 - [x] Categories, agents, slider, home text, contact messages
 - [x] Nothing changes without login
 
-### Member 3: database and finishing
-- [ ] MySQL with SQLite fallback, tables created automatically
-- [ ] Image (5 MB) and video (50 MB) upload, "Add images" on the property page
-- [ ] Mouse animation
-- [ ] Final testing and README
+### Anupam: database and finishing
+- [x] MySQL with SQLite fallback, tables created automatically
+- [x] Image (5 MB) and video (50 MB) upload, "Add images" on the property page
+- [x] Mouse animation
+- [x] Final testing and README

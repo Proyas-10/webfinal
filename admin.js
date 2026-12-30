@@ -25,6 +25,50 @@ $('thumbs').addEventListener('click', e => {
   if (cover || remove) renderThumbs();
 });
 
+$('files').addEventListener('change', async e => {
+  const target = images;
+  $('saveBtn').disabled = true;
+  $('formError').textContent = '';
+  for (const file of e.target.files) {
+    if (target.length >= 10) { $('formError').textContent = 'Maximum 10 images'; break; }
+    try {
+      const res = await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+      const result = await res.json();
+      if (res.status === 401) showLogin();
+      if (!res.ok) throw new Error(result.error);
+      target.push(result.url);
+      renderThumbs();
+    } catch (error) {
+      $('formError').textContent = `${file.name}: ${error.message}`;
+    }
+  }
+  e.target.value = '';
+  $('saveBtn').disabled = false;
+});
+
+$('videoFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const field = form.elements.video;
+  $('saveBtn').disabled = true;
+  $('formError').textContent = '';
+  $('videoNote').textContent = 'Uploading video...';
+  try {
+    if (file.size > 50 * 1024 * 1024) throw new Error('Video must be 50 MB or smaller');
+    const res = await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+    const result = await res.json();
+    if (res.status === 401) showLogin();
+    if (!res.ok) throw new Error(result.error);
+    if (!/\.(mp4|webm)$/.test(result.url)) throw new Error('Choose an MP4 or WEBM video');
+    field.value = result.url;
+    $('videoNote').textContent = 'Video uploaded. Press Save.';
+  } catch (error) {
+    $('videoNote').textContent = '';
+    $('formError').textContent = `${file.name}: ${error.message}`;
+  }
+  e.target.value = '';
+  $('saveBtn').disabled = false;
+});
 $('removeVideo').addEventListener('click', () => {
   form.elements.video.value = '';
   $('videoNote').textContent = 'Video removed. Press Save.';
@@ -344,6 +388,30 @@ $('slideForm').addEventListener('submit', async e => {
   f.reset();
 });
 
+$('slideFiles').addEventListener('change', async e => {
+  const input = e.target;
+  const added = [];
+  let problem = '';
+  input.disabled = true;
+  notify('Uploading...');
+  for (const file of input.files) {
+    if (slides.length + added.length >= 8) { problem = 'Maximum 8 images.'; break; }
+    try {
+      const res = await fetch('/api/upload', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+      const result = await res.json();
+      if (res.status === 401) showLogin();
+      if (!res.ok) throw new Error(result.error);
+      added.push(result.url);
+    } catch (error) {
+      problem = `${file.name}: ${error.message}`;
+    }
+  }
+  if (added.length) await saveSlides([...slides, ...added]);
+  if (problem) notify(problem, true);
+  else if (!added.length) notify('');
+  input.value = '';
+  input.disabled = false;
+});
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
@@ -378,6 +446,7 @@ $('app').addEventListener('click', async e => {
 showPage(page);
 api('/api/me').then(me => {
   setup = me.setup;
+  $('dbName').textContent = 'Database: ' + me.database;
   if (me.loggedIn) return load();
   showLogin();
 });
