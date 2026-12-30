@@ -1,9 +1,192 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Meridian Estates</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin · Meridian Estates</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style type="text/tailwindcss">
+    [hidden] { display: none !important; }
+    .field { @apply w-full bg-white border border-slate-300 rounded-lg px-3 py-2 mt-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700; }
+    .btn { @apply bg-teal-800 hover:bg-teal-700 text-white rounded-lg px-4 py-2 text-sm font-medium; }
+    .card { @apply bg-white border border-slate-200 rounded-xl shadow-sm; }
+    .nav { @apply text-left rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/10; }
+    .nav[aria-current] { @apply bg-teal-700 text-white; }
+    .th { @apply text-left font-medium px-4 py-3; }
+  </style>
 </head>
-<body>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+  <!-- Login -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-5 bg-slate-900" hidden>
+    <form id="login" class="card w-full max-w-sm p-8">
+      <h1 class="text-2xl font-semibold">Meridian Estates</h1>
+      <p id="loginHint" class="text-sm text-slate-500 mt-1"></p>
+      <label class="block mt-6 text-sm font-medium">Email
+        <input id="email" type="email" autocomplete="username" required class="field">
+      </label>
+      <label class="block mt-4 text-sm font-medium">Password
+        <input id="password" type="password" autocomplete="current-password" required class="field">
+      </label>
+      <label id="confirmBox" class="block mt-4 text-sm font-medium" hidden>Confirm password
+        <input id="confirm" type="password" autocomplete="new-password" class="field">
+      </label>
+      <p id="loginError" class="text-sm text-red-600 mt-2" role="alert"></p>
+      <button id="loginBtn" class="btn w-full mt-4"></button>
+    </form>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="app" class="min-h-screen md:flex" hidden>
+    <aside class="bg-slate-900 text-white md:w-60 md:min-h-screen p-4 flex md:flex-col flex-wrap gap-2 shrink-0">
+      <p class="font-semibold text-lg px-3 py-2 md:mb-4">Meridian Admin</p>
+      <button class="nav" data-page="dashboard">Dashboard</button>
+      <button class="nav" data-page="properties">Properties</button>
+      <button class="nav" data-page="categories">Categories</button>
+      <button class="nav" data-page="agents">Agents</button>
+      <button class="nav" data-page="messages">Messages</button>
+      <button class="nav" data-page="slider">Slider</button>
+      <button class="nav" data-page="settings">Settings</button>
+      <a href="/" class="nav">View website</a>
+      <button id="logout" class="nav">Log out</button>
+    </aside>
+
+    <main class="flex-1 min-w-0 p-5 md:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 id="pageTitle" class="text-2xl font-semibold"></h1>
+        <button id="addBtn" class="btn">+ Add property</button>
+      </div>
+      <p id="status" class="text-sm mt-2 min-h-5" role="status"></p>
+
+      <section data-view="dashboard" class="mt-3">
+        <div id="stats" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        <div class="card mt-6 p-5">
+          <h2 class="font-semibold">Recent messages</h2>
+          <div id="recent" class="divide-y divide-slate-100 mt-2"></div>
+        </div>
+      </section>
+
+      <section data-view="properties" class="mt-3" hidden>
+        <div class="flex flex-wrap gap-3">
+          <input id="filterText" type="search" placeholder="Search title or location" aria-label="Search properties" class="field !w-72 !mt-0">
+          <select id="filterType" aria-label="Filter by type" class="field !w-40 !mt-0">
+            <option value="">All types</option><option value="sale">Sale</option><option value="rent">Rent</option>
+          </select>
+          <select id="filterCategory" aria-label="Filter by category" class="field !w-48 !mt-0 capitalize"></select>
+        </div>
+        <div class="card mt-4 overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-500">
+              <tr><th class="th">Property</th><th class="th">Type</th><th class="th">Price</th><th class="th">Agent</th><th class="th">Status</th><th class="th text-right">Action</th></tr>
+            </thead>
+            <tbody id="rows" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section data-view="categories" class="mt-3 max-w-xl" hidden>
+        <form id="categoryForm" class="flex gap-3">
+          <input name="name" required maxlength="30" placeholder="New category, e.g. Land" aria-label="New category name" class="field !mt-0">
+          <button class="btn shrink-0">Add category</button>
+        </form>
+        <div id="categoryList" class="card mt-4 divide-y divide-slate-100"></div>
+      </section>
+
+      <section data-view="agents" class="mt-3" hidden>
+        <div id="agentList" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <section data-view="slider" class="mt-3 max-w-4xl" hidden>
+        <div class="card p-5 text-sm">
+          <p class="text-slate-500">Homepage sliding images (1 to 8). Changes are saved at once. Wide images look best.</p>
+          <form id="slideForm" class="flex gap-2 mt-4">
+            <input name="url" type="url" required placeholder="Paste an image link (https://...)" aria-label="Slide image link" class="field !mt-0">
+            <button class="btn shrink-0">Add link</button>
+          </form>
+        </div>
+        <div id="slideList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4"></div>
+      </section>
+
+      <section data-view="settings" class="mt-3 grid lg:grid-cols-2 gap-4" hidden>
+        <form id="settingsForm" class="card p-5 text-sm font-medium space-y-3 self-start">
+          <h2 class="font-semibold text-base">Homepage text</h2>
+          <label class="block">Heading<textarea name="heroTitle" rows="2" placeholder="Find your place in the skyline." class="field"></textarea></label>
+          <label class="block">Sub text<textarea name="heroText" rows="3" class="field"></textarea></label>
+          <button class="btn">Save text</button>
+        </form>
+        <form id="passwordForm" class="card p-5 text-sm font-medium space-y-3 self-start">
+          <h2 class="font-semibold text-base">Change password</h2>
+          <label class="block">Current password<input name="current" type="password" autocomplete="current-password" required class="field"></label>
+          <label class="block">New password<input name="next" type="password" autocomplete="new-password" minlength="8" required class="field"></label>
+          <button class="btn">Change password</button>
+        </form>
+      </section>
+
+      <section data-view="messages" class="mt-3" hidden>
+        <div id="messages" class="space-y-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / edit popup -->
+  <dialog id="modal" class="rounded-xl p-0 w-[94vw] max-w-2xl backdrop:bg-black/60">
+    <form id="form" class="p-6">
+      <h2 id="formTitle" class="text-xl font-semibold"></h2>
+      <input type="hidden" name="id">
+      <div class="grid sm:grid-cols-2 gap-4 mt-4 text-sm font-medium">
+        <label class="sm:col-span-2">Title<input name="title" required class="field"></label>
+        <label>Type<select name="type" class="field"><option value="sale">Sale</option><option value="rent">Rent</option></select></label>
+        <label>Category<select name="category" class="field capitalize"></select></label>
+        <label>Location<input name="location" required class="field"></label>
+        <label>Price ($)<input name="price" type="number" min="1" required class="field"></label>
+        <label>Beds<input name="beds" type="number" min="0" value="0" class="field"></label>
+        <label>Baths<input name="baths" type="number" min="0" value="1" class="field"></label>
+        <label>Area (sqft)<input name="area" type="number" min="1" required class="field"></label>
+        <label>Agent<select name="agent" class="field"></select></label>
+        <label>Status<select name="status" class="field"><option value="available">Available</option><option value="sold">Sold</option><option value="rented">Rented</option></select></label>
+        <label class="flex items-center gap-2 pt-6"><input name="featured" type="checkbox" class="w-4 h-4"> Featured (show first on website)</label>
+        <div class="sm:col-span-2">
+          <p>Images <span class="font-normal text-slate-500">(max 10. First image is the cover.)</span></p>
+          <div id="thumbs" class="flex flex-wrap gap-3 mt-2"></div>
+          <div class="flex gap-2 mt-2">
+            <input id="imageUrl" type="url" placeholder="Paste an image link (https://...)" aria-label="Image link" class="field !mt-0">
+            <button type="button" id="addUrl" class="btn shrink-0">Add link</button>
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <p>Video <span class="font-normal text-slate-500">(optional. YouTube or MP4 link.)</span></p>
+          <div class="flex gap-2 mt-2">
+            <input name="video" placeholder="Paste a YouTube link" aria-label="Video link" class="field !mt-0">
+            <button type="button" id="removeVideo" class="px-3 text-sm text-red-600 shrink-0">Remove video</button>
+          </div>
+          <p id="videoNote" class="font-normal text-emerald-700 mt-1" role="status"></p>
+        </div>
+        <label class="sm:col-span-2">Description<textarea name="description" rows="3" class="field"></textarea></label>
+      </div>
+      <p id="formError" class="text-sm text-red-600 mt-3" role="alert"></p>
+      <div class="flex justify-end gap-3 mt-4">
+        <button type="button" id="cancel" class="px-4 py-2 text-sm">Cancel</button>
+        <button id="saveBtn" class="btn disabled:opacity-50">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="agentModal" class="rounded-xl p-0 w-[94vw] max-w-md backdrop:bg-black/60">
+    <form id="agentForm" class="p-6 text-sm font-medium space-y-3">
+      <h2 id="agentTitle" class="text-xl font-semibold"></h2>
+      <input type="hidden" name="key">
+      <label class="block">Name<input name="name" required class="field"></label>
+      <label class="block">Role<input name="role" class="field"></label>
+      <label class="block">Phone<input name="phone" type="tel" required class="field"></label>
+      <label class="block">Email<input name="email" type="email" required class="field"></label>
+      <p id="agentError" class="text-red-600" role="alert"></p>
+      <div class="flex justify-end gap-3">
+        <button type="button" id="agentCancel" class="px-4 py-2">Cancel</button>
+        <button class="btn">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/admin.js"></script>
 </body>
 </html>

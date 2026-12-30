@@ -15,9 +15,9 @@ A small real estate website made by 3 members.
 |---|---|---|
 | index.html, app.js | home page | Proyas |
 | property.html, property.js | property details page | Proyas |
-| server.js | server and API | Proyas, then Member 2 and 3 |
+| server.js | server and API | Proyas, then Mithila and 3 |
 | db.json | sample data | Proyas |
-| admin.html, admin.js | admin panel | Member 2 |
+| admin.html, admin.js | admin panel | Mithila |
 | database.js, mysql.json | database | Member 3 |
 | cursor.js | mouse animation | Member 3 |
 | README.md | how to run | Member 3 |
@@ -31,8 +31,8 @@ settings (home title and text), slider images, admin account.
 |---|---|---|
 | GET /api/data | all public data | Proyas |
 | POST /api/messages | contact form | Proyas |
-| /api/me, /api/setup, /api/login, /api/logout, /api/password | login | Member 2 |
-| /api/properties, /api/categories, /api/agents, /api/slides, /api/settings, /api/messages | manage from admin | Member 2 |
+| /api/me, /api/setup, /api/login, /api/logout, /api/password | login | Mithila |
+| /api/properties, /api/categories, /api/agents, /api/slides, /api/settings, /api/messages | manage from admin | Mithila |
 | POST /api/upload | image and video upload | Member 3 |
 
 ## Checklist
@@ -42,12 +42,12 @@ settings (home title and text), slider images, admin account.
 - [x] server.js and db.json with 5 sample properties
 - [x] Animation and phone layout
 
-### Member 2: admin panel
-- [ ] Admin panel at /admin with sidebar
-- [ ] Login, logout, change password (password saved as hash)
-- [ ] Add, edit, delete properties with many images and a video link
-- [ ] Categories, agents, slider, home text, contact messages
-- [ ] Nothing changes without login
+### Mithila: admin panel
+- [x] Admin panel at /admin with sidebar
+- [x] Login, logout, change password (password saved as hash)
+- [x] Add, edit, delete properties with many images and a video link
+- [x] Categories, agents, slider, home text, contact messages
+- [x] Nothing changes without login
 
 ### Member 3: database and finishing
 - [ ] MySQL with SQLite fallback, tables created automatically
