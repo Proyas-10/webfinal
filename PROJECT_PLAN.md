@@ -37,10 +37,10 @@ settings (home title and text), slider images, admin account.
 
 ## Checklist
 ### Proyas: public website
-- [ ] Home page: slider, search and filter, property cards, agents, mortgage calculator, contact form
-- [ ] Property details page: images, video, info, agent, message form
-- [ ] server.js and db.json with 5 sample properties
-- [ ] Animation and phone layout
+- [x] Home page: slider, search and filter, property cards, agents, mortgage calculator, contact form
+- [x] Property details page: images, video, info, agent, message form
+- [x] server.js and db.json with 5 sample properties
+- [x] Animation and phone layout
 
 ### Member 2: admin panel
 - [ ] Admin panel at /admin with sidebar

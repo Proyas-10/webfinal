@@ -1,1 +1,87 @@
-{ "agents": {}, "properties": [], "messages": [] }
+{
+  "agents": {
+    "sarah": {
+      "name": "Sarah Johnson",
+      "role": "Residential sales",
+      "phone": "+15551234567",
+      "email": "sarah@demoagency.com"
+    },
+    "david": {
+      "name": "David Chen",
+      "role": "Commercial leasing",
+      "phone": "+15559876543",
+      "email": "david@demoagency.com"
+    }
+  },
+  "properties": [
+    {
+      "id": 1,
+      "title": "Modern 2BR Apartment in Downtown",
+      "type": "rent",
+      "category": "residential",
+      "location": "Downtown",
+      "price": 1800,
+      "beds": 2,
+      "baths": 2,
+      "area": 1100,
+      "agent": "sarah",
+      "image": "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=900&q=75",
+      "description": "Bright and modern two-bedroom apartment in the heart of downtown, walking distance to restaurants and transit."
+    },
+    {
+      "id": 2,
+      "title": "Spacious Family Villa in Riverside",
+      "type": "sale",
+      "category": "residential",
+      "location": "Riverside",
+      "price": 450000,
+      "beds": 4,
+      "baths": 3,
+      "area": 2800,
+      "agent": "sarah",
+      "image": "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=900&q=75",
+      "description": "A spacious 4-bedroom villa with a private garden, perfect for families, in the peaceful Riverside area."
+    },
+    {
+      "id": 3,
+      "title": "Premium Office Suite in Business Park",
+      "type": "rent",
+      "category": "commercial",
+      "location": "Business Park",
+      "price": 3200,
+      "baths": 2,
+      "area": 1800,
+      "agent": "david",
+      "image": "https://images.unsplash.com/photo-1497366216548-37526070297c?w=900&q=75",
+      "description": "Fully fitted office suite with conference room and reception area, ready for immediate move-in."
+    },
+    {
+      "id": 4,
+      "title": "Retail Space on Main Street",
+      "type": "sale",
+      "category": "commercial",
+      "location": "Downtown",
+      "price": 620000,
+      "baths": 1,
+      "area": 1500,
+      "agent": "david",
+      "image": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900&q=75",
+      "description": "High-visibility retail unit on a busy commercial street with excellent foot traffic."
+    },
+    {
+      "id": 5,
+      "title": "Cozy Studio near Riverside Park",
+      "type": "rent",
+      "category": "residential",
+      "location": "Riverside",
+      "price": 950,
+      "beds": 1,
+      "baths": 1,
+      "area": 500,
+      "agent": "david",
+      "image": "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=900&q=75",
+      "description": "Compact and affordable studio apartment ideal for a single professional, close to the park."
+    }
+  ],
+  "messages": []
+}
